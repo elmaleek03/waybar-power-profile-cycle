@@ -1,0 +1,5 @@
+# Allow ryzenadj without password for TDP control
+# Install: sudo cp this-file /etc/sudoers.d/ryzenadj-nopasswd
+# Replace YOUR_USERNAME with your actual username
+
+YOUR_USERNAME ALL=(ALL) NOPASSWD: /usr/bin/ryzenadj

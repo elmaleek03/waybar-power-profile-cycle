@@ -1,0 +1,29 @@
+#!/bin/bash
+# Waybar JSON output for current power profile with icon and color class
+
+current=$(powerprofilesctl get)
+
+case "$current" in
+  power-saver)
+    icon="󰌪"
+    tooltip="Power Saver (Silent/Cool)\nClick to cycle"
+    class="power-saver"
+    ;;
+  balanced)
+    icon="󰛲"
+    tooltip="Balanced\nClick to cycle"
+    class="balanced"
+    ;;
+  performance)
+    icon="󱐋"
+    tooltip="Performance\nClick to cycle"
+    class="performance"
+    ;;
+  *)
+    icon="?"
+    tooltip="Unknown profile"
+    class="unknown"
+    ;;
+esac
+
+printf '{"text": "%s", "tooltip": "%s", "class": "%s"}\n' "$icon" "$tooltip" "$class"

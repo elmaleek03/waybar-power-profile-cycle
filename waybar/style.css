@@ -1,0 +1,21 @@
+/* ── Power Profile + CPU Stats ──────────────────────────────────
+   Add these rules to your ~/.config/waybar/style.css
+   ──────────────────────────────────────────────────────────────── */
+
+#custom-cpu-stats,
+#custom-power-profile {
+  min-width: 12px;
+  margin: 0 7.5px;
+}
+
+#custom-power-profile.power-saver {
+  color: #a6e3a1;  /* green */
+}
+
+#custom-power-profile.balanced {
+  color: #f9e2af;  /* yellow */
+}
+
+#custom-power-profile.performance {
+  color: #f38ba8;  /* red */
+}

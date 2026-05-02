@@ -1,0 +1,25 @@
+#!/bin/bash
+# Cycle through power profiles: power-saver → balanced → performance
+# Sets both EPP (via power-profiles-daemon) and TDP limits (via ryzenadj)
+
+current=$(powerprofilesctl get)
+
+case "$current" in
+  power-saver)
+    powerprofilesctl set balanced
+    power-profile-set-tdp balanced
+    notify-send -u low -i battery "⚡ Balanced" "TDP: 17W sustained / 20W fast"
+    ;;
+  balanced)
+    powerprofilesctl set performance
+    power-profile-set-tdp performance
+    notify-send -u low -i battery "🔥 Performance" "TDP: 28W sustained / 35W fast"
+    ;;
+  performance)
+    powerprofilesctl set power-saver
+    power-profile-set-tdp power-saver
+    notify-send -u low -i battery "🔋 Power Saver" "TDP: 12W sustained / 15W fast"
+    ;;
+esac
+
+pkill -RTMIN+11 waybar

@@ -1,0 +1,30 @@
+// ── Power Profile + CPU Stats Waybar Modules ──────────────────
+// Add these to your modules-right array, then merge the module
+// definitions into your waybar config.jsonc
+//
+// Example placement:
+//   "modules-right": [
+//     ...
+//     "custom/cpu-stats",
+//     "custom/power-profile",
+//     "battery",
+//     ...
+//   ]
+
+{
+  "custom/cpu-stats": {
+    "exec": "waybar-cpu-stats",
+    "return-type": "json",
+    "interval": 3,
+    "on-click": "omarchy-launch-or-focus-tui btop",
+    "on-click-right": "alacritty"
+  },
+  "custom/power-profile": {
+    "exec": "power-profile-waybar",
+    "return-type": "json",
+    "interval": 5,
+    "signal": 11,
+    "on-click": "power-profile-cycle",
+    "tooltip": true
+  }
+}

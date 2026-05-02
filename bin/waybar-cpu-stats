@@ -1,0 +1,31 @@
+#!/bin/bash
+# Waybar module: shows APU wattage as text, tooltip with battery/CPU/RAM/clock stats
+# For AMD APUs — reads PPT from amdgpu hwmon
+
+# ── Configuration ──────────────────────────────────────────────
+# Adjust these paths if your hwmon numbering differs
+# Find yours: grep -l "amdgpu" /sys/class/hwmon/hwmon*/name
+HWMON_APU="/sys/class/hwmon/hwmon4"
+BAT_PATH="/sys/class/power_supply/BAT1"
+# ───────────────────────────────────────────────────────────────
+
+apu_raw=$(cat "$HWMON_APU/power1_input" 2>/dev/null || echo 0)
+apu_watts=$(awk "BEGIN {printf \"%.1f\", $apu_raw / 1000000}")
+
+bat_raw=$(cat "$BAT_PATH/power_now" 2>/dev/null || echo 0)
+bat_watts=$(awk "BEGIN {printf \"%.1f\", $bat_raw / 1000000}")
+bat_status=$(cat "$BAT_PATH/status" 2>/dev/null || echo "Unknown")
+
+ram_info=$(free -m | awk '/Mem:/ {printf "%d/%dMB (%.0f%%)", $3, $2, $3/$2*100}')
+
+cpu_avg=$(awk '/cpu MHz/ {sum+=$4; count++} END {printf "%.0f", sum/count}' /proc/cpuinfo)
+
+case "$bat_status" in
+  Charging)    bat_arrow="↑" ;;
+  Discharging) bat_arrow="↓" ;;
+  *)           bat_arrow=""  ;;
+esac
+
+tooltip="Battery: ${bat_watts}W ${bat_arrow} (${bat_status})\nCPU/APU: ${apu_watts}W\nRAM: ${ram_info}\nCPU Avg: ${cpu_avg} MHz"
+
+printf '{"text": "󰍛 %sW", "tooltip": "%s"}\n' "$apu_watts" "$tooltip"
