@@ -1,5 +1,6 @@
 #!/bin/bash
 # Set AMD TDP limits via ryzenadj to match the selected power profile
+# Saves current profile to state file — no power-profiles-daemon dependency
 # Requires: ryzenadj, passwordless sudo for ryzenadj (see README)
 
 if ! command -v ryzenadj &>/dev/null; then
@@ -9,13 +10,17 @@ fi
 
 profile="${1:-balanced}"
 
+STATE_FILE="${XDG_STATE_HOME:-$HOME/.local/state}/power-profile"
+mkdir -p "$(dirname "$STATE_FILE")"
+
 case "$profile" in
   power-saver|quiet|silent|cool)
     sudo ryzenadj \
-      --stapm-limit=12000 \
-      --fast-limit=15000 \
-      --slow-limit=12000 \
-      --tctl-temp=75 &>/dev/null
+      --stapm-limit=8000 \
+      --fast-limit=10000 \
+      --slow-limit=8000 \
+      --tctl-temp=70 &>/dev/null
+    echo "power-saver" > "$STATE_FILE"
     ;;
   balanced)
     sudo ryzenadj \
@@ -23,6 +28,7 @@ case "$profile" in
       --fast-limit=20000 \
       --slow-limit=17000 \
       --tctl-temp=90 &>/dev/null
+    echo "balanced" > "$STATE_FILE"
     ;;
   performance)
     sudo ryzenadj \
@@ -30,6 +36,7 @@ case "$profile" in
       --fast-limit=35000 \
       --slow-limit=28000 \
       --tctl-temp=100 &>/dev/null
+    echo "performance" > "$STATE_FILE"
     ;;
   *)
     echo "Usage: power-profile-set-tdp [power-saver|balanced|performance]"

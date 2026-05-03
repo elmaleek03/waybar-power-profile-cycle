@@ -1,22 +1,24 @@
 #!/bin/bash
 # Waybar JSON output for current power profile with icon and color class
+# Reads from local state file — no power-profiles-daemon dependency
 
-current=$(powerprofilesctl get)
+STATE_FILE="${XDG_STATE_HOME:-$HOME/.local/state}/power-profile"
+current=$(cat "$STATE_FILE" 2>/dev/null || echo "balanced")
 
 case "$current" in
   power-saver)
     icon="󰌪"
-    tooltip="Power Saver (Silent/Cool)\nClick to cycle"
+    tooltip="Power Saver (8W)\nClick to cycle"
     class="power-saver"
     ;;
   balanced)
     icon="󰛲"
-    tooltip="Balanced\nClick to cycle"
+    tooltip="Balanced (17W)\nClick to cycle"
     class="balanced"
     ;;
   performance)
     icon="󱐋"
-    tooltip="Performance\nClick to cycle"
+    tooltip="Performance (28W)\nClick to cycle"
     class="performance"
     ;;
   *)
