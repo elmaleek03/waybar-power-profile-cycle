@@ -12,10 +12,12 @@ Includes a companion **CPU stats module** that shows live APU wattage in the bar
 |-----------|---------|
 | OS | CachyOS (Arch-based) with [Omarchy](https://omarchy.org/) |
 | Kernel | 7.0.2-1-cachyos |
-| Compositor | Hyprland 0.54.3 |
+| Compositor | Hyprland 0.54.3 / 0.55.1 |
 | Bar | Waybar 0.15.0 |
 | CPU | AMD Ryzen 7 8840HS w/ Radeon 780M |
 | Packages | `power-profiles-daemon` 0.30, `ryzenadj` 0.17.0 |
+
+> **Hyprland v0.5.5+ support**: The installer auto-detects Hyprland version and handles both `.conf` and `.lua` config formats.
 
 ## What It Looks Like
 
@@ -41,7 +43,13 @@ bin/
   power-profile-cycle      # Cycles profiles on click, sets TDP, notifies
   power-profile-waybar     # Waybar JSON output (icon + class + tooltip)
   power-profile-set-tdp    # Sets AMD TDP via ryzenadj
+  power-profile-monitor    # Monitors AC adapter changes, signals waybar
   waybar-cpu-stats         # Waybar JSON: APU wattage + tooltip stats
+systemd/
+  power-profile-monitor.service    # User service for AC monitoring
+  power-profile-sleep-hook.service # Re-applies TDP after sleep
+udev/
+  99-power-profile.rules           # Instant AC detection via udev
 waybar/
   config.jsonc             # Module definitions to merge
   style.css                # CSS rules to merge
@@ -77,6 +85,12 @@ cd waybar-power-profile-cycle
 chmod +x install.sh
 ./install.sh
 ```
+
+The installer will:
+- Detect your Hyprland version (v0.5.5+ uses `.lua` config, older uses `.conf`)
+- Copy scripts to `~/.local/bin`
+- Merge waybar module config into `~/.config/waybar/config.jsonc`
+- Merge waybar styles into `~/.config/waybar/style.css`
 
 ### 2. Set up passwordless sudo for ryzenadj
 
@@ -114,7 +128,7 @@ The default values are tuned for AMD Ryzen 7 8840HS. Adjust for your CPU:
 | Balanced | 17W | 20W | 17W | 90°C |
 | Performance | 28W | 35W | 28W | 100°C |
 
-### 4. Add the Waybar modules
+### 4. Add the Waybar modules (optional — installer handles this)
 
 Edit `~/.config/waybar/config.jsonc`:
 
@@ -152,7 +166,7 @@ Add the module definitions:
 
 > **Note**: The `on-click` for `cpu-stats` uses `omarchy-launch-or-focus-tui btop` (Omarchy-specific). For non-Omarchy setups, change to `alacritty -e btop` or your preferred terminal.
 
-### 5. Add the CSS
+### 5. Add the CSS (optional — installer handles this)
 
 Append to `~/.config/waybar/style.css`:
 
@@ -198,10 +212,19 @@ killall waybar && waybar &
 
 ## How It Works
 
-1. `power-profile-cycle` reads the current profile via `powerprofilesctl get`, advances to the next one, sets both the kernel profile and hardware TDP, sends a notification, and signals Waybar (RTMIN+11)
+1. `power-profile-cycle` reads the current profile from state file, advances to the next one, sets both the kernel profile and hardware TDP, sends a notification, and signals Waybar (RTMIN+11)
 2. `power-profile-waybar` outputs JSON with a color-coded icon so Waybar can style each profile differently
-3. `power-profile-set-tdp` calls `ryzenadj` to set STAPM/fast/slow limits and temperature target — this controls the actual hardware power budget beyond what `power-profiles-daemon` does alone
-4. `waybar-cpu-stats` reads the APU PPT (Package Power Tracking) from the amdgpu hwmon, battery draw from the power supply sysfs, RAM from `/proc/meminfo`, and CPU clocks from `/proc/cpuinfo`
+3. `power-profile-set-tdp` calls `ryzenadj` to set STAPM/fast/slow limits and temperature target — this controls the actual hardware power budget
+4. `power-profile-monitor` watches AC adapter state and signals waybar instantly when charger connects/disconnects
+5. `power-profile-sleep-hook.service` re-applies the saved TDP profile after waking from sleep
+6. `99-power-profile.rules` provides instant udev-based AC detection (faster than polling)
+
+### AC Adapter & Sleep Handling
+
+The installer sets up:
+- **User service** (`power-profile-monitor.service`) — polls AC state every second, signals waybar on change
+- **udev rule** — instant kernel-level AC detection, signals waybar immediately
+- **Sleep hook** — re-applies your saved TDP profile 2 seconds after resume
 
 ## Adapting for Intel
 

@@ -10,10 +10,10 @@ BAT_PATH="/sys/class/power_supply/BAT1"
 # ───────────────────────────────────────────────────────────────
 
 apu_raw=$(cat "$HWMON_APU/power1_input" 2>/dev/null || echo 0)
-apu_watts=$(awk "BEGIN {printf \"%.1f\", $apu_raw / 1000000}")
+apu_watts=$(awk "BEGIN {w = $apu_raw / 1000000; printf (w >= 10) ? \"%.0f\" : \"%.1f\", w}")
 
 bat_raw=$(cat "$BAT_PATH/power_now" 2>/dev/null || echo 0)
-bat_watts=$(awk "BEGIN {printf \"%.1f\", $bat_raw / 1000000}")
+bat_watts=$(awk "BEGIN {w = $bat_raw / 1000000; printf (w >= 10) ? \"%.0f\" : \"%.1f\", w}")
 bat_status=$(cat "$BAT_PATH/status" 2>/dev/null || echo "Unknown")
 
 ram_info=$(free -m | awk '/Mem:/ {printf "%d/%dMB (%.0f%%)", $3, $2, $3/$2*100}')

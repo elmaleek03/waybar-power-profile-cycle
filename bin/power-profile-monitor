@@ -1,0 +1,43 @@
+#!/bin/bash
+# Monitor AC adapter changes and signal waybar to update
+# Run this as a systemd service or in background
+
+STATE_FILE="${XDG_STATE_HOME:-$HOME/.local/state}/power-profile"
+WAYBAR_SIGNAL=11
+
+# Detect AC adapter name (ACAD, AC, ADP1, etc.)
+detect_ac() {
+    for ac in /sys/class/power_supply/AC* /sys/class/power_supply/ADP*; do
+        [ -f "$ac/online" ] && echo "$ac" && return
+    done
+    echo ""
+}
+
+AC_PATH=$(detect_ac)
+if [ -z "$AC_PATH" ]; then
+    echo "No AC adapter found"
+    exit 1
+fi
+
+echo "Monitoring AC adapter at $AC_PATH"
+
+last_state=""
+
+while true; do
+    current_state=$(cat "$AC_PATH/online" 2>/dev/null)
+    
+    if [ "$current_state" != "$last_state" ]; then
+        last_state="$current_state"
+        
+        # Signal waybar to refresh
+        pkill -RTMIN+$WAYBAR_SIGNAL waybar 2>/dev/null
+        
+        if [ "$current_state" = "1" ]; then
+            echo "AC connected"
+        else
+            echo "AC disconnected"
+        fi
+    fi
+    
+    sleep 1
+done

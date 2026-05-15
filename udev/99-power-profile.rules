@@ -1,0 +1,2 @@
+# Signal waybar when AC adapter changes
+ACTION=="change", SUBSYSTEM=="power_supply", ATTR{type}=="Mains", RUN+="/bin/bash -c 'pkill -RTMIN+11 waybar 2>/dev/null || true'"
